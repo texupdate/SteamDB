@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Início – SteamDB{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="cards">
+  <div class="card">
+    <div class="label">Itens no catálogo</div>
+    <div class="value">{{ stats.total_itens | int | string }}</div>
+  </div>
+  <div class="card">
+    <div class="label">Watch ativos</div>
+    <div class="value">{{ stats.watch_ativos | int | string }}</div>
+  </div>
+  <div class="card">
+    <div class="label">Snapshots coletados</div>
+    <div class="value">{{ stats.total_snapshots | int | string }}</div>
+  </div>
+  <div class="card">
+    <div class="label">Inventário</div>
+    <div class="value">{{ stats.inventario | int | string }}</div>
+  </div>
+</div>
+
+<h2>Acesso rápido</h2>
+<div style="display:flex;gap:.8rem;flex-wrap:wrap">
+  <a class="btn btn-primary" href="/watchlist">Ver Watchlist</a>
+  <a class="btn btn-secondary" href="/items/search">Adicionar item à Watchlist</a>
+  <a class="btn btn-secondary" href="/inventario">Ver Inventário</a>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.backup_*.db
+*.db
+*.pbix
+TesteFrame.xlsx
+steam.env

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Buscar Itens – SteamDB{% endblock %}
+{% block content %}
+<h1>Buscar Itens no Catálogo</h1>
+
+<form class="search-bar" method="get" action="/items/search">
+  <input type="text" name="q" value="{{ q }}" placeholder="Digite parte do nome do item…" autofocus>
+  <button class="btn btn-primary" type="submit">Buscar</button>
+  {% if q %}<a class="btn btn-secondary" href="/items/search">Limpar</a>{% endif %}
+</form>
+
+{% if q %}
+<p style="color:#6b88a0;font-size:.85rem;margin-bottom:.8rem">
+  {{ total }} resultado(s) para "<strong>{{ q }}</strong>"
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Nome</th>
+      <th>Categoria</th>
+      <th>API ID</th>
+      <th>Watchlist</th>
+      <th>Prioridade</th>
+      <th>Ação</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.id }}</td>
+    <td>
+      {% if r.is_active is not none %}
+        <a href="/items/{{ r.id }}/history" style="color:#66c0f4;text-decoration:none">{{ r.nomeitem }}</a>
+      {% else %}
+        {{ r.nomeitem }}
+      {% endif %}
+    </td>
+    <td>{{ r.categoria or "—" }}</td>
+    <td style="font-size:.78rem;color:#6b88a0">{{ r.idApi or "—" }}</td>
+    <td>
+      {% if r.is_active is not none %}
+        <span class="badge {{ 'badge-on' if r.is_active else 'badge-off' }}">
+          {{ "ativo" if r.is_active else "inativo" }}
+        </span>
+      {% else %}
+        <span style="color:#6b88a0">—</span>
+      {% endif %}
+    </td>
+    <td>{{ r.prioridade if r.prioridade is not none else "—" }}</td>
+    <td>
+      {% if r.is_active is not none %}
+        <form class="inline-form" method="post" action="/items/remove-watch">
+          <input type="hidden" name="item_id" value="{{ r.id }}">
+          <input type="hidden" name="q" value="{{ q }}">
+          <button class="btn btn-danger btn-sm" type="submit">Remover</button>
+        </form>
+      {% else %}
+        <form class="inline-form" method="post" action="/items/add-watch">
+          <input type="hidden" name="item_id" value="{{ r.id }}">
+          <input type="hidden" name="q" value="{{ q }}">
+          <input type="number" name="prioridade" value="100" min="1" max="999" title="Prioridade">
+          <button class="btn btn-success btn-sm" type="submit">+ Watch</button>
+        </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" style="text-align:center;color:#6b88a0;padding:2rem">Nenhum item encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if total_pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a href="/items/search?q={{ q }}&page={{ page-1 }}">‹ Anterior</a>{% endif %}
+  {% for p in range(1, total_pages+1) %}
+    {% if p == page %}<span class="current">{{ p }}</span>
+    {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+      <a href="/items/search?q={{ q }}&page={{ p }}">{{ p }}</a>
+    {% elif p == page-3 or p == page+3 %}<span>…</span>{% endif %}
+  {% endfor %}
+  {% if page < total_pages %}<a href="/items/search?q={{ q }}&page={{ page+1 }}">Próximo ›</a>{% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div style="text-align:center;padding:3rem;color:#6b88a0">
+  <div style="font-size:2.5rem;margin-bottom:.5rem">🔍</div>
+  <div>Digite um nome acima para pesquisar no catálogo de {{ "{:,}".replace(",",".") }} itens.</div>
+</div>
+{% endif %}
+{% endblock %}

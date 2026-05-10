@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SteamDB{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="/">⚙ SteamDB</a>
+  <a href="/">Início</a>
+  <a href="/watchlist">Watchlist</a>
+  <a href="/items/search">Buscar Itens</a>
+  <a href="/collect">Coletar Preços</a>
+  <a href="/inventario">Inventário</a>
+</nav>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

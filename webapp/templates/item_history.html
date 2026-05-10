@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ item.nomeitem }} – Histórico{% endblock %}
+{% block content %}
+<div style="margin-bottom:.8rem">
+  <a href="javascript:history.back()" class="btn btn-secondary btn-sm">← Voltar</a>
+</div>
+
+<h1>{{ item.nomeitem }}</h1>
+
+<div class="info-row" style="margin-bottom:1.2rem">
+  <div class="kv"><span class="k">ID</span><span class="v">{{ item.id }}</span></div>
+  <div class="kv"><span class="k">Categoria</span><span class="v">{{ item.categoria or "—" }}</span></div>
+  <div class="kv"><span class="k">API ID</span><span class="v">{{ item.idApi or "—" }}</span></div>
+</div>
+
+<h2>Histórico de preços (últimos {{ snapshots | length }} registros)</h2>
+
+{% if snapshots %}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Data/Hora</th>
+      <th>Compra (BRL)</th>
+      <th>Venda (BRL)</th>
+      <th>Spread Abs</th>
+      <th>Spread %</th>
+      <th>Vol. Compra</th>
+      <th>Vol. Venda</th>
+      <th>Status</th>
+      <th>Erro</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for s in snapshots %}
+  <tr>
+    <td style="font-size:.8rem;color:#6b88a0;white-space:nowrap">{{ s.collected_at[:16] }}</td>
+    <td>{{ s.buy_price | brl }}</td>
+    <td>{{ s.sell_price | brl }}</td>
+    <td>{{ s.spread_abs | brl }}</td>
+    <td>
+      {% if s.spread_pct is not none %}
+        <span class="{{ 'spread-pos' if s.spread_pct > 0 else 'spread-neg' }}">
+          {{ "%.2f"|format(s.spread_pct) }}%
+        </span>
+      {% else %}—{% endif %}
+    </td>
+    <td>{{ s.buy_volume or "—" }}</td>
+    <td>{{ s.sell_volume or "—" }}</td>
+    <td>
+      <span class="badge {{ 'badge-ok' if s.status_coleta == 'ok' else 'badge-err' }}">
+        {{ s.status_coleta }}
+      </span>
+    </td>
+    <td style="font-size:.75rem;color:#de8a5d;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+      {{ s.erro or "" }}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div style="text-align:center;padding:2rem;color:#6b88a0">
+  Nenhum snapshot coletado ainda para este item.
+  <br><br>
+  <span style="font-size:.85rem">Execute <code>python collect_market_watch.py</code> para coletar preços.</span>
+</div>
+{% endif %}
+{% endblock %}

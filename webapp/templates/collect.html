@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Coletar Preços – SteamDB{% endblock %}
+{% block content %}
+<h1>Coleta de Preços de Mercado</h1>
+
+<div class="card" style="max-width:700px;margin-bottom:1.5rem">
+  <h2 style="margin-bottom:.6rem">Status da Coleta</h2>
+  
+  <div class="info-row" style="margin-bottom:1rem">
+    <div class="kv">
+      <span class="k">Estado</span>
+      <span class="v" id="status-estado">
+        {% if status.rodando %}
+          <span class="badge badge-on">Rodando</span>
+        {% else %}
+          <span class="badge badge-off">Parada</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="kv">
+      <span class="k">Última Execução</span>
+      <span class="v" id="status-ultima">{{ status.ultima_execucao or "—" }}</span>
+    </div>
+  </div>
+
+  <div id="status-erro" style="display:{% if status.erro %}block{% else %}none{% endif %};background:#4d1e1e;color:#de5d5d;padding:.7rem;border-radius:6px;margin-bottom:1rem;font-size:.85rem">
+    <strong>Erro:</strong> <span id="erro-texto">{{ status.erro }}</span>
+  </div>
+
+  <div id="status-resultado" style="display:{% if status.resultado and not status.erro %}block{% else %}none{% endif %};background:#1e3a4d;color:#8faec7;padding:.7rem;border-radius:6px;margin-bottom:1rem;font-size:.82rem;max-height:300px;overflow-y:auto">
+    <strong>Resultado da última coleta:</strong>
+    <pre id="resultado-texto" style="margin:.5rem 0 0;white-space:pre-wrap;font-family:monospace;font-size:.78rem">{{ status.resultado.stdout if status.resultado else "" }}</pre>
+  </div>
+
+  <button class="btn btn-primary" id="btn-executar" onclick="executarColeta()" {% if status.rodando %}disabled{% endif %}>
+    <span id="btn-texto">{% if status.rodando %}Coleta em Execução...{% else %}▶ Executar Coleta Agora{% endif %}</span>
+  </button>
+</div>
+
+<div class="card" style="max-width:700px">
+  <h2 style="margin-bottom:.6rem">Sobre a Coleta</h2>
+  <p style="color:#8faec7;font-size:.88rem;line-height:1.5">
+    A coleta automática roda <strong>na inicialização do servidor</strong> e busca preços de compra/venda 
+    de todos os itens ativos na Watchlist via API da Steam.<br><br>
+    Você também pode executar manualmente usando o botão acima. 
+    O processo demora entre 30s e 5min dependendo da quantidade de itens.
+  </p>
+</div>
+
+<script>
+let polling = null;
+
+function executarColeta() {
+  fetch('/collect/run', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.erro) {
+        alert('Erro: ' + data.erro);
+      } else {
+        iniciarPolling();
+      }
+    })
+    .catch(err => alert('Erro ao iniciar coleta: ' + err));
+}
+
+function atualizarStatus() {
+  fetch('/collect/status')
+    .then(r => r.json())
+    .then(status => {
+      // Estado
+      const estadoEl = document.getElementById('status-estado');
+      if (status.rodando) {
+        estadoEl.innerHTML = '<span class="badge badge-on">Rodando</span>';
+        document.getElementById('btn-executar').disabled = true;
+        document.getElementById('btn-texto').textContent = 'Coleta em Execução...';
+      } else {
+        estadoEl.innerHTML = '<span class="badge badge-off">Parada</span>';
+        document.getElementById('btn-executar').disabled = false;
+        document.getElementById('btn-texto').textContent = '▶ Executar Coleta Agora';
+        if (polling) {
+          clearInterval(polling);
+          polling = null;
+        }
+      }
+
+      // Última execução
+      document.getElementById('status-ultima').textContent = status.ultima_execucao || '—';
+
+      // Erro
+      const erroDiv = document.getElementById('status-erro');
+      if (status.erro) {
+        erroDiv.style.display = 'block';
+        document.getElementById('erro-texto').textContent = status.erro;
+      } else {
+        erroDiv.style.display = 'none';
+      }
+
+      // Resultado
+      const resultDiv = document.getElementById('status-resultado');
+      if (status.resultado && !status.erro) {
+        resultDiv.style.display = 'block';
+        document.getElementById('resultado-texto').textContent = status.resultado.stdout || '(sem output)';
+      } else if (!status.rodando) {
+        resultDiv.style.display = 'none';
+      }
+    });
+}
+
+function iniciarPolling() {
+  if (!polling) {
+    polling = setInterval(atualizarStatus, 2000); // atualiza a cada 2s
+  }
+}
+
+// Inicia polling se já estiver rodando ao carregar página
+{% if status.rodando %}
+iniciarPolling();
+{% endif %}
+</script>
+{% endblock %}
